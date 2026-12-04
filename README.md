@@ -1,78 +1,79 @@
 # Steam GIF Uploader
 
-Код расширения [Steam GIF Uploader](https://chromewebstore.google.com/detail/jeoaabmjgoolmbhimhimihpkcmdhhlaj), версия **5.3.5**, в том виде, в каком он опубликован в Chrome Web Store. Сборки нет, файлы те же.
+This repository contains the files shipped with [Steam GIF Uploader on the Chrome Web Store](https://chromewebstore.google.com/detail/jeoaabmjgoolmbhimhimihpkcmdhhlaj), version **5.3.5**. You can read the code directly without running a build.
 
-Описание на сайте: [steamprofile.io/extension-security](https://steamprofile.io/extension-security)
+[How the extension works on SteamProfile](https://steamprofile.io/extension-security?lang=en)
 
-## Коротко
+## At a glance
 
-- Все запросы идут в Steam и в его облачное хранилище.
-- Загрузчик работает во вкладке Steam Chat, где вы уже вошли, поэтому пароль вводить не нужно.
-- Весь код в пакете, из интернета ничего не подгружается.
-- Разрешения: `storage`, `offscreen` и страницы Steam (подробно ниже).
-- Загруженные файлы публикуются открыто, иначе их не поставить в витрину.
+- Upload requests go to Steam and Steam Cloud.
+- The uploader uses the Steam Chat tab where you are already signed in. You do not enter your Steam password in the extension.
+- All executable code is bundled with the extension.
+- Steam displays only public uploads in showcases, so the extension publishes your selected files publicly.
 
-## Как посмотреть код
+## Where to start
 
-- На GitHub: папка [`extension/`](extension). Загрузка в Steam описана в `video-cm.js` и `video-cloud.js`.
+Browse the [extension files](extension/). Start with [`manifest.json`](extension/manifest.json) for the permissions, [`video-cm.js`](extension/video-cm.js) for the Steam Chat connection, and [`video-cloud.js`](extension/video-cloud.js) for the checks on cloud upload URLs.
 
-## Разрешения
+## Permissions
 
-| Что в манифесте | Зачем |
-|---|---|
-| `storage` | Хранит язык интерфейса, выбранный тип витрины и журнал загрузок (чтобы не опубликовать один файл дважды). |
-| `offscreen` | Скрытый документ расширения, который отправляет файл в Steam Cloud. Фоновая часть расширения в Chrome засыпает раньше, чем Steam успевает ответить на большой файл. |
-| `steamcommunity.com/sharedfiles/…`, `/workshop/edititem/…` | Старый способ: расширение заполняет форму загрузки Steam на этих страницах. |
-| `steamcommunity.com/chat/*` | Новый способ: загрузчик открывается во вкладке Steam Chat (см. ниже). |
-| `*.blob.core.windows.net`, `*.amazonaws.com`, `*.storage.googleapis.com`, `*.aliyuncs.com` | Steam Cloud хранит файлы у этих четырёх провайдеров, адрес для каждой загрузки выдаёт Steam. Точнее шаблон в Chrome не записать, поэтому адрес проверяется в коде: функция `spVideoCloudProvider` в `video-cloud.js` пропускает только хранилища Steam (`steamcloud…`). |
+| Permission or site | Why it is used |
+| --- | --- |
+| `storage` | Saves your interface language, showcase type, and upload history to avoid publishing the same file twice. |
+| `offscreen` | Allows an offscreen extension document to transfer the file to Steam Cloud. A transfer can outlast the background service worker. |
+| `steamcommunity.com/sharedfiles/…` and `/workshop/edititem/…` | Lets the legacy uploader fill in Steam's upload forms. |
+| `steamcommunity.com/chat/*` | Runs the new uploader in the Steam Chat tab. |
+| `*.blob.core.windows.net`, `*.amazonaws.com`, `*.storage.googleapis.com`, `*.aliyuncs.com` | Grants access to the cloud storage domains Steam uses. Steam supplies a URL for each upload. The extension checks the hostname against its Steam Cloud allowlist before sending the file. |
 
-## Сетевые запросы
+## Network requests
 
-| Куда | Что уходит | Где в коде |
-|---|---|---|
-| Steam (соединение Steam Chat, уже открытое в вашей вкладке) | Запросы «подготовить загрузку», «подтвердить файл», «опубликовать», «уточнить размеры» | `video-cm.js`, `video-ui.js` |
-| Хранилище Steam Cloud (`steamcloud…` у Azure / Amazon / Google / Alibaba) | Сам выбранный файл, по ссылке, которую выдал Steam. Без куки (`credentials: 'omit'`), редиректы запрещены | `video-transfer.js`, `video-cloud.js` |
-| `api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails` | Номер опубликованного файла, чтобы проверить, что публикация появилась. Открытый метод Steam | `video-ui.js` |
-| Страницы `steamcommunity.com` (старый способ) | Форма загрузки Steam, которую вы видите и сами | `content.js`, `background.js` |
+| Destination | What is sent | Code |
+| --- | --- | --- |
+| Steam, via the tab's existing Steam Chat connection | Requests to prepare and confirm the upload, publish the file, and update its dimensions where applicable. | `video-cm.js`, `video-ui.js` |
+| Steam Cloud on Azure, Amazon, Google, or Alibaba | The selected file goes to the upload URL supplied by Steam. The request omits cookies and rejects redirects. | `video-transfer.js`, `video-cloud.js` |
+| `api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails` | The published file ID, to check that the item exists. | `video-ui.js` |
+| Steam Community upload forms | The form fields and file for a legacy upload. | `content.js`, `background.js` |
 
-Ссылки на steamprofile.io в интерфейсе открываются только по нажатию.
+The extension opens links to SteamProfile only when you click them.
 
-## Как работает новый способ (Steam Chat)
+## How Steam Chat uploads work
 
-1. Загрузчик открывается во вкладке `steamcommunity.com/chat/?steamprofile_video=…`. В этой вкладке Steam уже держит своё соединение для чата.
-2. `video-cm.js` отправляет запросы через это соединение. Перед каждым запросом проверяется, что аккаунт тот же; если выйти или сменить аккаунт, загрузка остановится.
-3. Steam выдаёт адрес облачного хранилища, расширение проверяет его (`video-cloud.js`) и загружает туда файл.
-4. Steam публикует файл в профиле. Расширение проверяет, что публикация появилась.
+1. The uploader opens in a Steam Chat tab, where Steam already has an authenticated connection.
+2. The uploader sends requests through that connection and checks that the Steam account is still the same before each request. Signing out or switching accounts stops the upload.
+3. Steam supplies a cloud upload URL. The extension validates it and sends the selected file.
+4. Steam publishes the item, and the extension checks that publication succeeded.
 
-Ник показывается в окне загрузчика, чтобы было видно, в какой аккаунт идёт загрузка.
+The uploader shows your Steam display name so you can see which account will receive the upload.
 
-## Что хранится локально
+## What stays on your device
 
-- `chrome.storage.local`: язык, выбранный тип витрины, переключатель способа загрузки, прогресс текущей очереди, журнал «аккаунт + хэш файла → номер публикации».
-- IndexedDB: превью выбранных файлов для страницы прогресса (`previews.js`).
+- `chrome.storage.local` stores the interface language, selected showcase type, upload method, current queue progress, and a record mapping the Steam account and file hash to the published item ID.
+- IndexedDB stores file previews for the upload progress page.
 
-При удалении расширения всё это удаляется.
+Removing the extension clears this local data.
 
-## Карта файлов
+## File guide
 
-| Файл | Что делает |
-|---|---|
-| `manifest.json` | Разрешения и где запускаются скрипты |
-| `popup.html`, `popup.js` | Окно расширения: выбор витрины, файлов, языка |
-| `background.js` | Очередь загрузок старым способом (вкладки Steam) |
-| `content.js`, `steam-page-actions.js` | Заполняют форму загрузки на странице Steam (старый способ) |
-| `upload.html`, `upload.js`, `previews.js` | Страница прогресса загрузки |
-| `video-ui.js` | Окно загрузчика в Steam Chat (новый способ) |
-| `video-cm.js` | Запросы к Steam через соединение чата |
-| `video-cloud.js` | Белый список хранилищ Steam Cloud и проверка запроса |
-| `video-image.js` | Проверка формата (GIF, PNG, JPEG) и размера |
-| `video-bridge.js`, `video-background.js`, `video-transfer.*` | Передача файла от страницы к расширению и отправка в хранилище |
-| `_locales/`, `fonts/`, `icons/`, `icon.png` | Тексты, шрифты, иконки |
+| File | Purpose |
+| --- | --- |
+| `manifest.json` | Permissions and pages where scripts run. |
+| `popup.html`, `popup.js` | Extension popup for selecting files, showcase type, and language. |
+| `background.js` | Upload queue for the legacy Steam form workflow. |
+| `content.js`, `steam-page-actions.js` | Fill in Steam's upload forms. |
+| `upload.html`, `upload.js`, `previews.js` | Upload progress and file previews. |
+| `video-ui.js` | Uploader interface in Steam Chat. |
+| `video-cm.js` | Requests to Steam through the Chat connection. |
+| `video-cloud.js` | Steam Cloud hostname allowlist and upload validation. |
+| `video-image.js` | File format and size checks for GIF, PNG, and JPEG. |
+| `video-bridge.js`, `video-background.js`, `video-transfer.*` | Pass the selected file to the extension and transfer it to Steam Cloud. |
+| `_locales/`, `fonts/`, `icons/`, `icon.png` | Translations, fonts, and icons. |
 
-## Вопросы
+## Verify the files
 
-[Откройте issue на GitHub](https://github.com/AeroGX/steam-gif-uploader/issues/new) или напишите на support@steamprofile.io.
+[`SHA256SUMS.txt`](SHA256SUMS.txt) contains the SHA-256 checksums for the bundled files under `extension/`, excluding `manifest.json`. Chrome may reformat the manifest and add `key` and `update_url` when installing from the store.
 
-## Для разработчиков
+The installed copy is in your Chrome profile under `Extensions/jeoaabmjgoolmbhimhimihpkcmdhhlaj/5.3.5_0`. Chrome creates the `_metadata` directory during installation. The extension ID is derived from the manifest's public key.
 
-`SHA256SUMS.txt`: SHA-256 всех файлов пакета, кроме `manifest.json`: при установке Chrome переписывает его форматирование и добавляет поля `key` и `update_url`, остальное содержимое совпадает. Установленная копия лежит в папке профиля браузера: `Extensions/jeoaabmjgoolmbhimhimihpkcmdhhlaj/5.3.5_0` (папку `_metadata` Chrome создаёт сам). Id выводится из поля `key`: SHA-256 от ключа, первые 32 шестнадцатеричных символа с заменой `0–f` на `a–p`.
+## Questions
+
+[Open an issue on GitHub](https://github.com/AeroGX/steam-gif-uploader/issues/new) or email [support@steamprofile.io](mailto:support@steamprofile.io).
