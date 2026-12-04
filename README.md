@@ -11,6 +11,15 @@ This repository contains the files shipped with [Steam GIF Uploader on the Chrom
 - All executable code is bundled with the extension.
 - Steam showcases display eligible public uploads.
 
+## Upload methods
+
+| Showcase | Upload route |
+| --- | --- |
+| Artwork Showcase and Featured Artwork Showcase | Steam Community artwork form |
+| Workshop Showcase and Screenshot Showcase | Steam Chat by default |
+| Video Showcase | Steam Chat |
+| Guide Showcase | Steam Community guide editor |
+
 ## Where to start
 
 Browse the [extension files](extension/). Start with [`manifest.json`](extension/manifest.json) for permissions and [`popup.js`](extension/popup.js) for the upload routing. For the Steam Community workflow, see [`background.js`](extension/background.js) and [`content.js`](extension/content.js). For the Steam Chat workflow, see [`video-cm.js`](extension/video-cm.js) and [`video-cloud.js`](extension/video-cloud.js).
@@ -45,10 +54,10 @@ The extension opens links to SteamProfile only when you click them.
 3. The content script attaches the file, fills in a blank-looking title, and checks the form's confirmation box. For GIFs, it adjusts the trailer byte when the standard trailer is present. After the preview loads, it sets the form's display dimensions for tall artwork and clicks Save. Steam's own page handles the submission.
 4. The extension records the resulting Steam item link on its progress page. Add the published item to your showcase in Steam's profile editor. For the two-part layout, place each item in its corresponding slot.
 
-## How Workshop and screenshot uploads work through Steam Chat
+## How Steam Chat uploads work
 
-1. The uploader opens in a Steam Chat tab, where Steam already has an authenticated connection.
-2. The uploader sends requests through that connection and checks that the Steam account is still the same before each request. Signing out or switching accounts stops the upload.
+1. For Workshop, screenshots, and video uploads, the uploader opens in a Steam Chat tab, where Steam already has an authenticated connection.
+2. The uploader includes the account ID and current Steam session ID in requests over that connection. It checks the account and connection before sending each request. Signing out or switching accounts stops the upload.
 3. Steam supplies a cloud upload URL. The extension validates it and sends the selected file.
 4. Steam publishes the item, and the extension checks that publication succeeded.
 
@@ -57,9 +66,10 @@ The uploader shows your Steam display name so you can see which account will rec
 ## What stays on your device
 
 - `chrome.storage.local` stores the interface language, selected showcase type, upload method, and current queue progress. The Steam Chat uploader also keeps a record mapping the Steam account and file hash to the published item ID.
-- IndexedDB stores file previews for the upload progress page.
+- The form-based uploader stores full-size copies of the files in the latest queue in IndexedDB so the progress page can display animated previews. It clears the previous queue's copies before starting a new one.
+- The guide editor also keeps workflow flags in local storage on Steam Community.
 
-Removing the extension clears this local data.
+Removing the extension clears its own stored data.
 
 ## File guide
 
@@ -83,6 +93,8 @@ Removing the extension clears this local data.
 
 The installed copy is in your Chrome profile under `Extensions/jeoaabmjgoolmbhimhimihpkcmdhhlaj/5.3.5_0`. Chrome creates the `_metadata` directory during installation. The extension ID is derived from the manifest's public key.
 
-## Questions
+## Support and security reports
 
-[Open an issue on GitHub](https://github.com/AeroGX/steam-gif-uploader/issues/new) or email [support@steamprofile.io](mailto:support@steamprofile.io).
+For bugs and feature requests, [open a GitHub issue](https://github.com/AeroGX/steam-gif-uploader/issues/new).
+
+If you think you've found a security issue, email [support@steamprofile.io](mailto:support@steamprofile.io) with the extension version and a short description. Please keep session IDs, signed upload URLs, and private files out of public issues.
