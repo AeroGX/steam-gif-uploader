@@ -30,10 +30,8 @@ function spVideoCloseTransfer() {
 }
 
 async function spVideoHandle(m, sender) {
-  const source = new URL(sender.url || 'https://invalid/');
   if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0 ||
-      source.origin !== 'https://steamcommunity.com' || source.pathname !== '/chat/' ||
-      !source.searchParams.has('steamprofile_video')) throw new Error('Недопустимая страница');
+      !spVideoMode(sender.url || 'https://invalid/')) throw new Error('Недопустимая страница');
   if (m.op === 'transferTicket') {
     for (const [key,ticket] of spVideoTransferTickets) if (ticket.expires < Date.now()) spVideoTransferTickets.delete(key);
     if (spVideoTransferTickets.size) throw Object.assign(new Error('Расширение ещё выполняет другую передачу.'),{code:'BRIDGE_BUSY'});
@@ -89,7 +87,7 @@ chrome.runtime.onConnect.addListener(port => {
   const [,kind,key] = match,job = spVideoTransferTickets.get(key),sender = port.sender || {};
   const owner = kind === 'owner';
   const valid = job && job.expires >= Date.now() && sender.id === chrome.runtime.id &&
-    (owner ? sender.tab?.id === job.tab && sender.frameId === 0 && /^https:\/\/steamcommunity\.com\/chat\/\?/.test(sender.url || '') && new URL(sender.url).searchParams.has('steamprofile_video') :
+    (owner ? sender.tab?.id === job.tab && sender.frameId === 0 && spVideoMode(sender.url || 'https://invalid/') :
       !sender.tab && sender.url === chrome.runtime.getURL('video-transfer.html')+'#'+key);
   if (!valid || job[kind]) {port.disconnect();return;}
   job[kind] = port;job.expires = Date.now()+210000;

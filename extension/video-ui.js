@@ -1,22 +1,18 @@
 (() => {
-  if (window !== top || !new URL(location.href).searchParams.has('steamprofile_video') ||
-      document.getElementById('sp-video-uploader')) return;
-  // One uploader, three showcases. Steam picks the showcase from file_type.
-  // Workshop and screenshots use separate Steam Cloud and publication app IDs.
-  // Workshop and screenshot replace the old web-form trick, which Valve locked by signing
-  // consumer_app_id and file_type into the form.
+  const MODE = spVideoMode(location.href);
+  if (window !== top || !MODE || document.getElementById('sp-video-uploader')) return;
+  // The file type selects the showcase. Long Guide uses the native cover aspect
+  // ratio in both guide showcases. Only screenshots need a dimensions update.
   const TARGETS = {
     video:      {app:730,     fileType:4, workshopFile:0, dims:null,     maxFiles:2},
     workshop:   {app:480,     cloudApp:767, fileType:0, workshopFile:1, dims:null,     maxFiles:5},
-    screenshot: {app:480,     cloudApp:767, fileType:5, workshopFile:0, dims:[1000,1], maxFiles:2}
+    screenshot: {app:480,     cloudApp:767, fileType:5, workshopFile:0, dims:[1000,1], maxFiles:2},
+    longguide:  {app:753,     cloudApp:767, fileType:9, workshopFile:0, dims:null, maxFiles:1}
   };
-  const MODE = (() => {
-    const asked = new URL(location.href).searchParams.get('steamprofile_video');
-    return Object.prototype.hasOwnProperty.call(TARGETS,asked) ? asked : 'video';
-  })();
   const TARGET = TARGETS[MODE];
   const CLOUD_APP = TARGET.cloudApp ?? TARGET.app;
-  const APP_INFO_URL = TARGET.app === 480
+  const APP_INFO_URL = MODE === 'longguide' ? 'https://steamcommunity.com/sharedfiles/editguide/?appid=753'
+    : TARGET.app === 480
     ? 'https://partner.steamgames.com/doc/sdk/api/example'
     : 'https://store.steampowered.com/app/' + TARGET.app + '/';
   // Visible texts only. Internal error messages stay as-is: they drive recovery classification and are never shown.
@@ -295,6 +291,128 @@
   let lang = normLang(navigator.language) || 'en';
   // Wording that differs per showcase, in all 8 languages; anything missing falls back to I18N.
   const MODE_TEXT = {
+    longguide: {
+      ru: {
+        eyebrow:"Любимое руководство Steam",h1:"Длинная обложка для руководства",
+        intro:"Когда ты нажмёшь «Загрузить в Steam», расширение опубликует руководство с этой обложкой. Его увидят все.",
+        dropTitle:"Перетащи изображение сюда",dropBrowse:"или выбери файл",dropAgain:"Выбрать другой файл",dropAgainNote:"· заменит текущий",
+        limCount:"1 файл",limSize:"до 5 МБ",inputAria:"Выбери GIF, PNG или JPEG для обложки руководства",
+        notice:"Руководство будет видно всем. После публикации изменить видимость может не получиться.",
+        needCs2:"Для длинной обложки выбери вертикальное изображение",addCs2:"Редактор руководств Steam",
+        target:"Аккаунт {name} · руководство будет видно всем",targetSelf:"Твой аккаунт Steam · руководство будет видно всем",
+        selLimit:"Выбери один файл GIF, PNG или JPEG размером до 5 МБ.",stPublish:"Публикуем руководство…",openVideos:"Мои руководства",
+        doneTitle:"Руководство создано",doneText:"Открой руководство. Если Steam показывает редактор, нажми «Добавить раздел». После проверки Steam выбери его в витрине «Любимое руководство» или «Мои руководства».",openGuide:"Открыть руководство",
+        recRejectX:"Steam отклонил публикацию. Проверь, доступен ли тебе редактор руководств Steam.",
+        recPendingX:"Steam мог уже создать руководство. Проверь свои руководства. Повторная публикация этого файла заблокирована, чтобы избежать дублей.",
+        recCoverT:"Steam ещё не подтвердил обложку",recCoverX:"Открой руководство и проверь обложку. Если Steam показывает редактор, добавь раздел. Повторно загружать файл не нужно.",
+        recGuideT:"Не удалось подтвердить тип или видимость",recGuideX:"Открой публикацию в Steam и проверь, что это руководство и его видно всем. Загружать файл повторно не нужно."
+      },
+      en: {
+        eyebrow:"Steam Favorite Guide",h1:"Long Guide cover",
+        intro:"Clicking “Upload to Steam” publishes a guide with this cover. Anyone can see it.",
+        dropTitle:"Drop an image here",dropBrowse:"or choose a file",dropAgain:"Choose another file",dropAgainNote:"· replaces this one",
+        limCount:"1 file",limSize:"up to 5 MB",inputAria:"Choose a GIF, PNG or JPEG for your guide cover",
+        notice:"Your guide will be public. You may not be able to change its visibility later.",
+        needCs2:"Choose a portrait image for a tall cover",addCs2:"Steam guide editor",
+        target:"Account {name} · your guide will be public",targetSelf:"Your Steam account · your guide will be public",
+        selLimit:"Choose one GIF, PNG or JPEG up to 5 MB.",stPublish:"Publishing guide…",openVideos:"My guides",
+        doneTitle:"Guide created",doneText:"Open the guide. If Steam shows the editor, click “Add a section”. Once Steam finishes its review, choose the guide in Favorite Guide or My Guides.",openGuide:"Open guide",
+        recRejectX:"Steam declined the publication. Check whether you can access the Steam guide editor.",
+        recPendingX:"Steam may have created the guide. Check your guides. Publishing this file again is blocked to prevent duplicates.",
+        recCoverT:"Cover not yet verified",recCoverX:"Open the guide to check its cover. If Steam shows the editor, add a section. You don't need to upload again.",
+        recGuideT:"Couldn't confirm the type or visibility",recGuideX:"Open the item on Steam and check that it's a public guide. You don't need to upload it again."
+      },
+      de: {
+        eyebrow:"Steam-Lieblingsguide",h1:"Langes Titelbild für deinen Guide",
+        intro:"Mit „Zu Steam hochladen“ veröffentlichst du einen Guide mit diesem Titelbild. Alle können ihn sehen.",
+        dropTitle:"Bild hierher ziehen",dropBrowse:"oder Datei auswählen",dropAgain:"Andere Datei wählen",dropAgainNote:"· ersetzt die aktuelle Datei",
+        limCount:"1 Datei",limSize:"bis zu 5 MB",inputAria:"GIF, PNG oder JPEG als Titelbild für deinen Guide auswählen",
+        notice:"Dein Guide ist für alle sichtbar. Möglicherweise kannst du die Sichtbarkeit später nicht mehr ändern.",
+        needCs2:"Wähle für ein hohes Titelbild ein Bild im Hochformat",addCs2:"Steam-Guide-Editor",
+        target:"Konto {name} · dein Guide wird öffentlich",targetSelf:"Dein Steam-Konto · dein Guide wird öffentlich",
+        selLimit:"Wähle eine GIF-, PNG- oder JPEG-Datei mit maximal 5 MB.",stPublish:"Guide wird veröffentlicht…",openVideos:"Meine Guides",
+        doneTitle:"Guide erstellt",doneText:"Öffne den Guide. Falls Steam den Editor öffnet, klicke auf „Abschnitt hinzufügen“. Wähle den Guide nach der Prüfung in „Lieblingsguide“ oder „Meine Guides“ aus.",openGuide:"Guide öffnen",
+        recRejectX:"Steam hat die Veröffentlichung abgelehnt. Prüfe, ob du auf den Steam-Guide-Editor zugreifen kannst.",
+        recPendingX:"Steam hat den Guide möglicherweise bereits erstellt. Prüfe deine Guides. Eine erneute Veröffentlichung dieser Datei ist gesperrt, um Duplikate zu vermeiden.",
+        recCoverT:"Titelbild noch nicht bestätigt",recCoverX:"Öffne den Guide und prüfe das Titelbild. Falls Steam den Editor öffnet, füge einen Abschnitt hinzu. Ein erneuter Upload ist nicht nötig.",
+        recGuideT:"Typ oder Sichtbarkeit nicht bestätigt",recGuideX:"Öffne den Beitrag auf Steam und prüfe, ob es ein öffentlicher Guide ist. Du musst die Datei nicht erneut hochladen."
+      },
+      tr: {
+        eyebrow:"Steam Favori Rehber",h1:"Rehberin için uzun kapak görseli",
+        intro:"“Steam'e yükle” düğmesine tıkladığında rehber bu kapakla herkese açık olarak yayımlanır.",
+        dropTitle:"Bir görseli buraya sürükle",dropBrowse:"veya dosya seç",dropAgain:"Başka dosya seç",dropAgainNote:"· mevcut dosyanın yerini alır",
+        limCount:"1 dosya",limSize:"en fazla 5 MB",inputAria:"Rehber kapağı için bir GIF, PNG veya JPEG seç",
+        notice:"Rehberin herkese açık olacak. Daha sonra görünürlüğünü değiştiremeyebilirsin.",
+        needCs2:"Uzun bir kapak için dikey bir görsel seç",addCs2:"Steam rehber düzenleyicisi",
+        target:"Hesap {name} · rehberin herkese açık olacak",targetSelf:"Steam hesabın · rehberin herkese açık olacak",
+        selLimit:"En fazla 5 MB boyutunda tek bir GIF, PNG veya JPEG seç.",stPublish:"Rehber yayımlanıyor…",openVideos:"Rehberlerim",
+        doneTitle:"Rehber oluşturuldu",doneText:"Rehberi aç. Steam düzenleyiciyi gösterirse “Bölüm ekle” seçeneğine tıkla. Steam incelemeyi bitirdiğinde rehberi “Favori Rehber” veya “Rehberlerim” vitrininden seç.",openGuide:"Rehberi aç",
+        recRejectX:"Steam yayını reddetti. Steam rehber düzenleyicisine erişebildiğini kontrol et.",
+        recPendingX:"Steam rehberi zaten oluşturmuş olabilir. Rehberlerini kontrol et. Kopya oluşmaması için aynı dosyanın tekrar yayımlanması engellendi.",
+        recCoverT:"Kapak henüz doğrulanmadı",recCoverX:"Rehberi açıp kapağı kontrol et. Steam düzenleyiciyi gösterirse bir bölüm ekle. Tekrar yüklemene gerek yok.",
+        recGuideT:"Tür veya görünürlük doğrulanamadı",recGuideX:"Öğeyi Steam'de açıp herkese açık bir rehber olduğunu kontrol et. Dosyayı tekrar yüklemen gerekmiyor."
+      },
+      es: {
+        eyebrow:"Guía favorita de Steam",h1:"Portada larga para tu guía",
+        intro:"Al pulsar «Subir a Steam», publicarás una guía con esta portada. Cualquiera podrá verla.",
+        dropTitle:"Arrastra una imagen aquí",dropBrowse:"o elige un archivo",dropAgain:"Elegir otro archivo",dropAgainNote:"· sustituye al actual",
+        limCount:"1 archivo",limSize:"hasta 5 MB",inputAria:"Elige un GIF, PNG o JPEG para la portada de tu guía",
+        notice:"Tu guía será pública. Es posible que no puedas cambiar su visibilidad más adelante.",
+        needCs2:"Elige una imagen vertical para que la portada se vea alargada",addCs2:"Editor de guías de Steam",
+        target:"Cuenta {name} · tu guía será pública",targetSelf:"Tu cuenta de Steam · tu guía será pública",
+        selLimit:"Elige un solo GIF, PNG o JPEG de hasta 5 MB.",stPublish:"Publicando la guía…",openVideos:"Mis guías",
+        doneTitle:"Guía creada",doneText:"Abre la guía. Si Steam muestra el editor, pulsa «Añadir una sección». Cuando Steam termine la revisión, elige la guía en «Guía favorita» o «Mis guías».",openGuide:"Abrir guía",
+        recRejectX:"Steam rechazó la publicación. Comprueba si puedes acceder al editor de guías de Steam.",
+        recPendingX:"Es posible que Steam ya haya creado la guía. Revisa tus guías. Para evitar duplicados, se ha bloqueado la publicación repetida de este archivo.",
+        recCoverT:"Portada sin verificar",recCoverX:"Abre la guía y comprueba la portada. Si se abre el editor, añade una sección. No hace falta volver a subir el archivo.",
+        recGuideT:"No se pudo confirmar el tipo o la visibilidad",recGuideX:"Abre la publicación en Steam y comprueba que sea una guía pública. No hace falta volver a subir el archivo."
+      },
+      fr: {
+        eyebrow:"Guide favori sur Steam",h1:"Couverture longue pour ton guide",
+        intro:"En cliquant sur « Téléverser sur Steam », tu publies un guide avec cette couverture. Tout le monde pourra le voir.",
+        dropTitle:"Dépose une image ici",dropBrowse:"ou choisis un fichier",dropAgain:"Choisir un autre fichier",dropAgainNote:"· remplace le fichier actuel",
+        limCount:"1 fichier",limSize:"5 Mo maximum",inputAria:"Choisis un GIF, PNG ou JPEG pour la couverture de ton guide",
+        notice:"Ton guide sera public. Tu ne pourras peut-être pas modifier sa visibilité par la suite.",
+        needCs2:"Choisis une image verticale pour une couverture en hauteur",addCs2:"Éditeur de guides Steam",
+        target:"Compte {name} · ton guide sera public",targetSelf:"Ton compte Steam · ton guide sera public",
+        selLimit:"Choisis un seul GIF, PNG ou JPEG de 5 Mo maximum.",stPublish:"Publication du guide…",openVideos:"Mes guides",
+        doneTitle:"Guide créé",doneText:"Ouvre le guide. Si Steam affiche l’éditeur, clique sur « Ajouter une section ». Une fois la vérification terminée, sélectionne le guide dans « Guide favori » ou « Mes guides ».",openGuide:"Ouvrir le guide",
+        recRejectX:"Steam a refusé la publication. Vérifie que tu as accès à l’éditeur de guides Steam.",
+        recPendingX:"Steam a peut-être déjà créé le guide. Consulte tes guides. La republication de ce fichier est bloquée pour éviter les doublons.",
+        recCoverT:"Couverture non vérifiée",recCoverX:"Ouvre le guide pour vérifier sa couverture. Si Steam affiche l’éditeur, ajoute une section. Inutile de renvoyer le fichier.",
+        recGuideT:"Type ou visibilité non confirmés",recGuideX:"Ouvre la publication sur Steam et vérifie qu’il s’agit d’un guide public. Inutile de renvoyer le fichier."
+      },
+      pl: {
+        eyebrow:"Ulubiony poradnik Steam",h1:"Długa okładka poradnika",
+        intro:"Po kliknięciu „Prześlij do Steam” opublikujesz poradnik z tą okładką. Każdy będzie mógł go zobaczyć.",
+        dropTitle:"Przeciągnij tu obraz",dropBrowse:"lub wybierz plik",dropAgain:"Wybierz inny plik",dropAgainNote:"· zastąpi obecny",
+        limCount:"1 plik",limSize:"do 5 MB",inputAria:"Wybierz GIF, PNG lub JPEG na okładkę poradnika",
+        notice:"Twój poradnik będzie widoczny dla wszystkich. Późniejsza zmiana widoczności może być niemożliwa.",
+        needCs2:"Wybierz pionowy obraz, aby uzyskać wysoką okładkę",addCs2:"Edytor poradników Steam",
+        target:"Konto {name} · poradnik będzie publiczny",targetSelf:"Twoje konto Steam · poradnik będzie publiczny",
+        selLimit:"Wybierz jeden plik GIF, PNG lub JPEG o rozmiarze do 5 MB.",stPublish:"Publikowanie poradnika…",openVideos:"Moje poradniki",
+        doneTitle:"Utworzono poradnik",doneText:"Otwórz poradnik. Jeśli Steam wyświetli edytor, kliknij „Dodaj sekcję”. Po weryfikacji wybierz poradnik w gablocie „Ulubiony poradnik” lub „Moje poradniki”.",openGuide:"Otwórz poradnik",
+        recRejectX:"Steam odrzucił publikację. Sprawdź, czy masz dostęp do edytora poradników Steam.",
+        recPendingX:"Być może Steam już utworzył poradnik. Sprawdź swoje poradniki. Ponowna publikacja tego pliku została zablokowana, aby uniknąć duplikatów.",
+        recCoverT:"Nie potwierdzono okładki",recCoverX:"Otwórz poradnik i sprawdź okładkę. Jeśli Steam wyświetli edytor, dodaj sekcję. Nie przesyłaj pliku ponownie.",
+        recGuideT:"Nie potwierdzono typu lub widoczności",recGuideX:"Otwórz publikację na Steam i sprawdź, czy to publiczny poradnik. Nie musisz ponownie przesyłać pliku."
+      },
+      pt_BR: {
+        eyebrow:"Guia favorito da Steam",h1:"Capa longa para o seu guia",
+        intro:"Ao clicar em “Enviar para a Steam”, você publica um guia com esta capa. Qualquer pessoa poderá vê-lo.",
+        dropTitle:"Arraste uma imagem até aqui",dropBrowse:"ou escolha um arquivo",dropAgain:"Escolher outro arquivo",dropAgainNote:"· substitui o atual",
+        limCount:"1 arquivo",limSize:"até 5 MB",inputAria:"Escolha um GIF, PNG ou JPEG para a capa do guia",
+        notice:"Seu guia será público. Talvez não seja possível alterar a visibilidade depois.",
+        needCs2:"Escolha uma imagem vertical para criar uma capa alta",addCs2:"Editor de guias da Steam",
+        target:"Conta {name} · o guia será público",targetSelf:"Sua conta Steam · o guia será público",
+        selLimit:"Escolha um único GIF, PNG ou JPEG de até 5 MB.",stPublish:"Publicando o guia…",openVideos:"Meus guias",
+        doneTitle:"Guia criado",doneText:"Abra o guia. Se o Steam mostrar o editor, clique em “Adicionar uma seção”. Após a análise do Steam, escolha o guia em “Guia favorito” ou “Meus guias”.",openGuide:"Abrir guia",
+        recRejectX:"A Steam recusou a publicação. Confira se você tem acesso ao editor de guias da Steam.",
+        recPendingX:"A Steam pode já ter criado o guia. Confira seus guias. A republicação deste arquivo foi bloqueada para evitar duplicatas.",
+        recCoverT:"Capa ainda não verificada",recCoverX:"Abra o guia e confira a capa. Se o Steam mostrar o editor, adicione uma seção. Não é preciso enviar o arquivo de novo.",
+        recGuideT:"Não foi possível confirmar o tipo ou a visibilidade",recGuideX:"Abra a publicação na Steam e confira se é um guia público. Não é preciso enviar o arquivo de novo."
+      }
+    },
     workshop: {ru:{eyebrow:"Витрина мастерской Steam",h1:"Твоё оформление — в витрине мастерской",
       limCount:"до 5 файлов",inputAria:"Выберите GIF, PNG или JPEG для витрины мастерской",
       doneText:"Остался последний шаг: выбери эти файлы в витрине мастерской своего профиля и сохрани изменения.",
@@ -470,6 +588,15 @@
   </div></div>`;
   document.body.append(root);
   const $ = id => shadow.getElementById(id);
+  $('files').multiple = TARGET.maxFiles > 1;
+  if (MODE === 'longguide') {
+    const guide = document.createElement('a');
+    guide.id = 'openGuide'; guide.className = 'primary';
+    guide.target = '_blank'; guide.rel = 'noopener noreferrer'; guide.dataset.i18n = 'openGuide';
+    $('showcases').before(guide);
+    $('showcases').className = 'text-link';
+    $('success').querySelector('[data-promo]').remove();
+  }
   let selected = [], account = '', busy = false, selecting = false, objectUrls = [], selectionVersion = 0;
   const fileOrder = new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
   let bridgeReady = false, connectionState = '', connectingSince = Date.now(), closed = false, uploadRecovery = false;
@@ -510,7 +637,7 @@
     $('upload').disabled = busy || selecting || !account || !bridgeReady || !navigator.onLine || !selected.length;
     $('langButton').disabled = busy; if (busy) closeLang();
     $('listHeading').hidden = !selected.length;
-    $('fileCount').textContent = selected.length + ' / 2';
+    $('fileCount').textContent = selected.length + ' / ' + TARGET.maxFiles;
     for (const button of shadow.querySelectorAll('.remove')) button.disabled = busy;
     $('dropzone').classList.toggle('disabled',busy); $('dropzone').classList.toggle('compact',selected.length > 0);
   };
@@ -522,8 +649,8 @@
   }
   // Each showcase has its own list of published items on the profile.
   function videosURL() {
-    const tab = {video:'videos',workshop:'myworkshopfiles',screenshot:'screenshots'}[MODE];
-    return (account ? 'https://steamcommunity.com/profiles/' + account + '/' : 'https://steamcommunity.com/my/') + tab + '/';
+    const tab = {video:'videos',workshop:'myworkshopfiles',screenshot:'screenshots',longguide:'myworkshopfiles'}[MODE];
+    return (account ? 'https://steamcommunity.com/profiles/' + account + '/' : 'https://steamcommunity.com/my/') + tab + '/' + (MODE === 'longguide' ? '?section=guides' : '');
   }
   function checkConnection() {
     const current = clientAccount();
@@ -687,6 +814,34 @@
       item.meter.value = 6; item.row.dataset.state = 'done';
     }
   }
+  const guideURL = id => 'https://steamcommunity.com/sharedfiles/filedetails/?id=' + id;
+  function coverDigest(value) {
+    // Match the exact Steam UGC pathname, never a hash inside a query or a title.
+    const match = /^https:\/\/images\.steamusercontent\.com\/ugc\/\d+\/([a-f0-9]{40})\/?(?:[?#]|$)/i.exec(value);
+    return match?.[1].toLowerCase();
+  }
+  async function checkGuideCover(record,id,sha) {
+    // Steam WebGuide can report both byte counts as zero. Its cover URL identifies
+    // the prepared bytes (including the GIF trailer change), even during moderation.
+    const digest = coverDigest(text(record[11]?.[0])) || coverDigest(text(record[45]?.[0]));
+    if (digest) return digest === sha;
+    try {
+      const response = await fetch(guideURL(id), {
+        mode:'same-origin',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)
+      });
+      const url = new URL(response.url);
+      if (!response.ok || url.origin !== location.origin || url.searchParams.get('id') !== id ||
+          !['/sharedfiles/filedetails/','/sharedfiles/manageguide/'].includes(url.pathname)) return false;
+      // The owner's first visit can lead to Guide Contents instead of the
+      // published page. Read only the cover and never execute or insert the HTML.
+      const doc = document.createElement('template');
+      doc.innerHTML = await response.text();
+      const source = url.pathname === '/sharedfiles/manageguide/'
+        ? doc.content.querySelector('img[src^="https://images.steamusercontent.com/ugc/"]')?.getAttribute('src')
+        : doc.content.querySelector('meta[property="og:image"]')?.getAttribute('content');
+      return coverDigest(source) === sha;
+    } catch { return false; }
+  }
   async function verifyPublicShowcaseFile(id, expected, size) {
     try {
       const response = await fetch('https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/', {
@@ -710,6 +865,7 @@
     } catch { return false; }
   }
   async function verifyPublication(cm,item,expected,size,id,label) {
+    if (!/^[1-9]\d{4,19}$/.test(id)) throw new Error('Invalid item ID');
     item.publishedId = id; item.publicationPending = true;
     link(item.stage,id,'lnUploaded');
     item.stage.append(t('verifying')); item.meter.value = 5;
@@ -722,12 +878,26 @@
     const result = record[1]?.[0];
     const fileSize = record[8]?.[0];
     const previewSize = record[9]?.[0];
+    if (MODE === 'longguide') {
+      // A successful artwork upload is not a WebGuide. Check the exact item,
+      // owner, app pair, type (34) and visibility (21) before matching the cover.
+      const value = n => typeof record[n]?.[0] === 'bigint' ? String(record[n][0]) : '?';
+      item.guideCheck = 'type:' + value(34) + ' · apps:' + value(4) + '/' + value(5) +
+        ' · visibility:' + value(21);
+      if (!accountMatches || !ownerMatches || result !== 1n || record[2]?.[0] !== BigInt(id) ||
+          record[4]?.[0] !== BigInt(CLOUD_APP) || record[5]?.[0] !== BigInt(TARGET.app) ||
+          record[34]?.[0] !== BigInt(TARGET.fileType) || record[21]?.[0] !== 0n || record[28]?.[0] === 1n)
+        throw Object.assign(new Error('Unconfirmed public Steam guide'),{code:'VERIFY_GUIDE'});
+    }
     const actualSize = MODE === 'workshop' ? fileSize : previewSize;
-    const canCheckPublic = MODE !== 'video' && accountMatches && ownerMatches && result === 1n &&
-      (actualSize == null || actualSize === 0n);
-    const sizeMatches = actualSize === BigInt(size) ||
-      (canCheckPublic && await verifyPublicShowcaseFile(id, expected, size));
-    if (clientAccount() !== expected || result !== 1n || !ownerMatches || !sizeMatches) {
+    let fileMatches = actualSize === BigInt(size);
+    if (MODE === 'longguide') {
+      fileMatches = await waitForSteam(item,() => checkGuideCover(record,id,item.sha));
+    } else if (MODE !== 'video' && accountMatches && ownerMatches && result === 1n &&
+               (actualSize == null || actualSize === 0n)) {
+      fileMatches = await verifyPublicShowcaseFile(id,expected,size);
+    }
+    if (clientAccount() !== expected || result !== 1n || !ownerMatches || !fileMatches) {
       throw Object.assign(new Error('Steam не подтвердил публикацию. Проверьте по ссылке; повторная загрузка не нужна.'), {
         code:'VERIFY_METADATA_MISMATCH',
         verification:[
@@ -746,10 +916,11 @@
   async function uploadOne(cm, item, expected) {
     const {file,stage} = item;
     const assertAccount = () => { if (clientAccount() !== expected) throw new Error('Аккаунт Steam изменился. Загрузка остановлена.'); };
-    item.publicationPending = false; item.publishedId = ''; item.storageHost = '';
+    item.publicationPending = false; item.publishedId = ''; item.storageHost = ''; item.guideCheck = '';
     assertAccount(); setStage(item,t('stCheck'),0);
     const bytes = spVideoPrepareImageBytes(new Uint8Array(await file.arrayBuffer()));
     const sha = [...new Uint8Array(await crypto.subtle.digest('SHA-1',bytes))].map(v => v.toString(16).padStart(2,'0')).join('');
+    item.sha = sha;
     // The journal keys publications by file content, so the same picture used in two
     // showcases needs two keys; video keeps the bare digest to match existing records.
     const key = MODE === 'video' ? sha
@@ -758,7 +929,7 @@
     const journal = {account:expected,sha:key};
     const previous = (await rpc('journalGet',journal)).record;
     if (previous?.id) {
-      // Workshop and screenshot entries can only be rechecked. Video can replace
+      // Guide, workshop and screenshot entries are rechecked by ID. Video can replace
       // old completed entries with two explicit FileNotFound replies.
       for (let check = 0; check < 2; check++) {
         try { await verifyPublication(cm,item,expected,bytes.length,previous.id,'lnExisting'); return; }
@@ -835,9 +1006,7 @@
     if (published.message !== 7312 || result !== 1 || !/^[1-9]\d{4,19}$/.test(id || '')) throw new Error('Публикация: код Steam ' + result + '.');
     item.publishedId = id;
     await rpc('journalComplete',{...attempt,publishedId:id});
-    // A showcase sizes the picture from the item's stored dimensions, and the publish
-    // message carries none. Overriding them afterwards is what keeps a screenshot full
-    // width instead of centred with empty margins; cosmetic, so a failure is not fatal.
+    // Only screenshots need a display-size override. Keep the native guide cover.
     if (TARGET.dims) {
       try { await cm.call('PublishedFile.Update#1',[[1,0,TARGET.app],[2,1,id],[15,0,TARGET.dims[0]],[16,0,TARGET.dims[1]]]); }
       catch { /* The item is published; only its fit is off. */ }
@@ -859,30 +1028,35 @@
         await uploadOne(cm,currentItem,expected);
       }
       setPhase('phDone'); $('success').hidden = false;
+      if (MODE === 'longguide') $('openGuide').href = guideURL(currentItem.publishedId);
       $('showcases').href = 'https://steamcommunity.com/profiles/' + expected + '/edit/showcases';
     } catch (error) {
       uploadRecovery = true;
       setPhase('phStopped');
       // Only fixed codes/timings and validated hostnames; never signed URLs or credentials.
-      const knownCodes = ['CM_TIMEOUT','CM_DISCONNECTED','CM_SOCKET_CHANGED','CM_RESPONSE_INVALID','CM_STORAGE_UNSUPPORTED','CLOUD_NETWORK','CLOUD_TIMEOUT','CLOUD_PERMISSION','CLOUD_REQUEST_UNSUPPORTED','EXTENSION_TIMEOUT','EXTENSION_UNAVAILABLE','BRIDGE_BUSY','VERIFY_NOT_FOUND','VERIFY_METADATA_MISMATCH'];
+      const knownCodes = ['CM_TIMEOUT','CM_DISCONNECTED','CM_SOCKET_CHANGED','CM_RESPONSE_INVALID','CM_STORAGE_UNSUPPORTED','CLOUD_NETWORK','CLOUD_TIMEOUT','CLOUD_PERMISSION','CLOUD_REQUEST_UNSUPPORTED','EXTENSION_TIMEOUT','EXTENSION_UNAVAILABLE','BRIDGE_BUSY','VERIFY_NOT_FOUND','VERIFY_METADATA_MISMATCH','VERIFY_GUIDE'];
       const http = /Steam Cloud: HTTP (\d{3})\b/.exec(error.message || '');
       const result = /код (?:Steam )?(\d+)\b/.exec(error.message || '') || /Steam вернул код (\d+)\b/.exec(error.message || '');
       const code = knownCodes.includes(error.code) ? error.code : http ? 'CLOUD_HTTP_' + http[1] : result ? 'STEAM_' + result[1] : /Steam Cloud/.test(error.message || '') ? 'CLOUD_TRANSFER_FAILED' : 'UPLOAD_FAILED';
       const phase = ['CHECK','PREPARE','TRANSFER','COMMIT','PUBLISH','VERIFY','DONE'][currentItem?.meter.value ?? 0] || 'CHECK';
-      $('status').textContent = `5.3.5 · ${MODE} · ${Math.max(0,selected.indexOf(currentItem) + 1)}/${selected.length} · ${phase} · ${code} · ${Date.now() - startedAt}ms · parse:${Number(cm?.parseErrors) || 0}`;
+      $('status').textContent = `5.3.6 · ${MODE} · ${Math.max(0,selected.indexOf(currentItem) + 1)}/${selected.length} · ${phase} · ${code} · ${Date.now() - startedAt}ms · parse:${Number(cm?.parseErrors) || 0}`;
       const storageHost = spVideoCloudSafeHost(error.storageHost || currentItem?.storageHost);
       const storageReason = ['URL','DESTINATION','HEADERS','SIGNATURE','HTTPS'].includes(error.storageReason) ? error.storageReason : '';
       if (storageHost) $('status').textContent += ' · ' + storageHost;
       if (storageReason) $('status').textContent += ' · ' + storageReason;
+      if (currentItem?.guideCheck) $('status').textContent += ' · ' + currentItem.guideCheck;
       if (code === 'VERIFY_METADATA_MISMATCH') $('status').textContent += ' · ' + error.verification;
       if (currentItem) { currentItem.row.dataset.state = 'error'; currentItem.stage.textContent = currentItem.publishedId ? t('stUnverified') : t('stStopped'); }
-      if (currentItem?.publicationPending) recover(t('recPendingT'), t('recPendingX'), currentItem.publishedId ? 'https://steamcommunity.com/sharedfiles/filedetails/?id=' + currentItem.publishedId : videosURL(), currentItem.publishedId ? t('openPublication') : t('openVideos'), false);
+      if (MODE === 'longguide' && currentItem?.publishedId && (code === 'VERIFY_GUIDE' || code === 'VERIFY_METADATA_MISMATCH')) {
+        const prefix = code === 'VERIFY_GUIDE' ? 'recGuide' : 'recCover';
+        recover(t(prefix+'T'),t(prefix+'X'),guideURL(currentItem.publishedId),t('openPublication'),false);
+      } else if (currentItem?.publicationPending) recover(t('recPendingT'), t('recPendingX'), currentItem.publishedId ? 'https://steamcommunity.com/sharedfiles/filedetails/?id=' + currentItem.publishedId : videosURL(), currentItem.publishedId ? t('openPublication') : t('openVideos'), false);
       else if (error.code === 'BRIDGE_BUSY') recover(t('recBusyT'),t('recBusyX'));
       else if (error.code === 'CM_STORAGE_UNSUPPORTED') recover(t('recStorageT'),t('recStorageX'));
       else if (['CLOUD_NETWORK','CLOUD_TIMEOUT','CLOUD_PERMISSION'].includes(error.code) || http) recover(t('recCloudT'),t('recCloudX'));
       else if (!navigator.onLine || !clientAccount() || clientAccount() !== expected || /connection|account|Аккаунт|timeout/i.test(error.message)) recover(t('recConnT'),t('recConnX'),'https://steamcommunity.com/chat/',t('openChat'));
       else if (/расширени/i.test(error.message)) recover(t('recExtT'),t('recExtX'));
-      else if (/код (Steam )?(15|24)\b/.test(error.message)) recover(t('recRejectT'),t(MODE === 'video' ? 'recRejectX' : 'recFailX'),APP_INFO_URL,t('addCs2'));
+      else if (/код (Steam )?(15|24)\b/.test(error.message)) recover(t('recRejectT'),t(MODE === 'video' || MODE === 'longguide' ? 'recRejectX' : 'recFailX'),APP_INFO_URL,t('addCs2'));
       else recover(t('recFailT'),t('recFailX'));
     }
     finally { cm?.dispose(); busy = false; $('files').disabled = false; $('recheck').disabled = false; $('close').disabled = false; $('upload').textContent = t('upload'); update(); }

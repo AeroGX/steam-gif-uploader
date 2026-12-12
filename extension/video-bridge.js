@@ -1,6 +1,10 @@
 // Isolated world: only Steam Chat can reach this narrow extension bridge.
 (() => {
-  if (window !== top || !new URL(location.href).searchParams.has('steamprofile_video')) return;
+  // The main script and worker validate the exact route. Chrome injects a given
+  // script path only once per document, so the isolated world uses its own gate.
+  const query = new URL(location.href).searchParams;
+  if (window !== top || location.pathname !== '/chat/' ||
+      (!query.has('steamprofile_video') && query.get('steamprofile_guide') !== 'long')) return;
   let busy = false;
   const ownLang = [];
   async function transfer(message) {

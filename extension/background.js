@@ -1,5 +1,5 @@
 let activeQueue = null;
-importScripts('video-image.js','video-cloud.js','video-background.js');
+importScripts('video-route.js','video-image.js','video-cloud.js','video-background.js');
 let progressPagePort = null;
 const uploadAbortWaiters = new Map();
 

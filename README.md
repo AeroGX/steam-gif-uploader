@@ -1,6 +1,6 @@
 # Steam GIF Uploader
 
-This repository contains the files shipped with [Steam GIF Uploader on the Chrome Web Store](https://chromewebstore.google.com/detail/jeoaabmjgoolmbhimhimihpkcmdhhlaj), version **5.3.5**. You can read the code directly without running a build.
+This repository contains the source for [Steam GIF Uploader](https://chromewebstore.google.com/detail/jeoaabmjgoolmbhimhimihpkcmdhhlaj) **5.3.6**. To test it, load the unpacked `extension/` folder in a separate browser profile. The unpacked and store versions keep separate upload histories.
 
 [How the extension works on SteamProfile](https://steamprofile.io/extension-security?lang=en)
 
@@ -18,7 +18,17 @@ This repository contains the files shipped with [Steam GIF Uploader on the Chrom
 | Artwork Showcase and Featured Artwork Showcase | Steam Community artwork form |
 | Workshop Showcase and Screenshot Showcase | Steam Chat by default |
 | Video Showcase | Steam Chat |
-| Guide Showcase | Steam Community guide editor |
+| Favorite Guide | Steam Community guide editor |
+| Long Guide | Steam Chat, one public guide with a tall cover |
+
+## Long Guide
+
+1. Select **Long Guide** and open the uploader. The old method switch only affects Workshop and screenshots.
+2. Select one vertical GIF, PNG or JPEG up to 5 MB. Check the Steam account and click **Upload to Steam** to create a public guide.
+3. Click **Open guide**. If Steam opens Guide Contents, add a section and fill in the guide. Steam may temporarily hide new submissions during its review.
+4. Choose the guide in **Favorite Guide** or **My Guides** in your profile editor. Check the preview before saving. The picker may show a square thumbnail.
+
+Long Guide uses Steam's WebGuide type for app 753 and stores the cover in Steam Cloud under app 767. Both guide showcases use the cover's aspect ratio. The uploader leaves its display dimensions alone. It verifies the returned item ID, owner, app IDs, visibility and type. Steam can report zero file and preview sizes, so the cover is checked against the SHA-1 of the prepared bytes in its Steam image URL. A known publication is rechecked by ID. An uncertain publication blocks duplicate uploads in the same extension profile.
 
 ## Where to start
 
@@ -41,6 +51,7 @@ Browse the [extension files](extension/). Start with [`manifest.json`](extension
 | Steam, via the tab's existing Steam Chat connection | Requests to prepare and confirm the upload, publish the file, and update its dimensions where applicable. | `video-cm.js`, `video-ui.js` |
 | Steam Cloud on Azure, Amazon, Google, or Alibaba | The selected file goes to the upload URL supplied by Steam. The request omits cookies and rejects redirects. | `video-transfer.js`, `video-cloud.js` |
 | `api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails` | The published file ID, to check that the item exists. | `video-ui.js` |
+| Steam Community guide page | If the cover URL is missing from Steam Chat, the uploader reads the guide page for the returned ID using the same Steam session. | `video-ui.js` |
 | Steam Community upload forms | The selected file and form fields, submitted by Steam's page. Both artwork modes use this route. | `content.js`, `background.js` |
 
 The extension opens links to SteamProfile only when you click them.
@@ -56,7 +67,7 @@ The extension opens links to SteamProfile only when you click them.
 
 ## How Steam Chat uploads work
 
-1. For Workshop, screenshots, and video uploads, the uploader opens in a Steam Chat tab, where Steam already has an authenticated connection.
+1. For Workshop, screenshots, video and Long Guide uploads, the uploader opens in a Steam Chat tab, where Steam already has an authenticated connection.
 2. The uploader includes the account ID and current Steam session ID in requests over that connection. It checks the account and connection before sending each request. Signing out or switching accounts stops the upload.
 3. Steam supplies a cloud upload URL. The extension validates it and sends the selected file.
 4. Steam publishes the item, and the extension checks that publication succeeded.
@@ -80,6 +91,7 @@ Removing the extension clears its own stored data.
 | `background.js` | Manages the Steam Community upload queue and records the resulting item links. |
 | `content.js`, `steam-page-actions.js` | Fill in Steam's upload forms. |
 | `upload.html`, `upload.js`, `previews.js` | Upload progress and file previews. |
+| `video-route.js` | Selects the Chat uploader mode from the URL. |
 | `video-ui.js` | Uploader interface in Steam Chat. |
 | `video-cm.js` | Requests to Steam through the Chat connection. |
 | `video-cloud.js` | Steam Cloud hostname allowlist and upload validation. |
@@ -91,7 +103,9 @@ Removing the extension clears its own stored data.
 
 [`SHA256SUMS.txt`](SHA256SUMS.txt) contains the SHA-256 checksums for the bundled files under `extension/`, excluding `manifest.json`. Chrome may reformat the manifest and add `key` and `update_url` when installing from the store.
 
-The installed copy is in your Chrome profile under `Extensions/jeoaabmjgoolmbhimhimihpkcmdhhlaj/5.3.5_0`. Chrome creates the `_metadata` directory during installation. The extension ID is derived from the manifest's public key.
+## Offline integration test
+
+With Node.js, Playwright and its Chromium browser available, run `node tests/long-guide.cjs`. Set `CHROME_FOR_TESTING` to use an existing Chrome for Testing executable or `QA_GIF` to supply a GIF fixture. The test uses a new profile, blocks DNS, simulates Steam and replaces the cloud fetch in a temporary test copy. It exercises the real popup, extension messaging, offscreen transfer and upload journal.
 
 ## Support and security reports
 

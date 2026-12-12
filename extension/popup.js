@@ -4,12 +4,18 @@ document.addEventListener("DOMContentLoaded", () => {
   // showcases go through the chat uploader; the method switch puts them back on the page
   // flow for anyone who wants it, and for everyone once Valve unlocks the form.
   let legacy = false;
-  const SP_CHAT_MODE = { workshop: 'workshop', screenshots: 'screenshot' };
+  const SP_CHAT_MODE = { workshop: 'workshop', screenshots: 'screenshot', longguide: 'longguide' };
+  // Long Guide has no form route. Keep the saved switch for Workshop and screenshots.
+  function chatModeFor(type) {
+    return legacy && type !== 'longguide' ? null : SP_CHAT_MODE[type];
+  }
   const methodRow = document.getElementById('methodRow');
   const methodName = document.getElementById('methodName');
   const methodToggle = document.getElementById('methodToggle');
   const spChatUploader = mode => {
-    chrome.tabs.create({url:'https://steamcommunity.com/chat/?steamprofile_video=' + mode});
+    // Older installed copies treat any steamprofile_video value they don't know as Video.
+    const query = mode === 'longguide' ? 'steamprofile_guide=long' : 'steamprofile_video=' + mode;
+    chrome.tabs.create({url:'https://steamcommunity.com/chat/?' + query});
     window.close();
   };
   document.getElementById('btnVideo').addEventListener('click', () => spChatUploader('1'));
@@ -22,7 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
       method_new: "New upload method",
       method_old: "Old method · via the Steam page",
       method_new_help: "Workshop and screenshots upload through our uploader in Steam Chat.",
-      method_old_help: "Everything uploads on the Steam page. Steam no longer accepts workshop and screenshot items this way.",
+      method_old_help: "Steam no longer accepts Workshop items and screenshots through this form.",
       chat_hint: "You'll choose the files in the uploader — it opens in a new tab.",
       chat_button: "Open uploader",
       partner_label: "Made by",
@@ -36,6 +42,8 @@ document.addEventListener("DOMContentLoaded", () => {
       workshop: "My Workshop Showcase",
       screenshots: "Screenshot Showcase",
       guide: "Favorite Guide",
+      longguide: "Long Guide",
+      hint_longguide: "Choose one image in Steam Chat. The guide will be public once you confirm the upload there.",
       hint_two: "Upload 2 files: left and right artwork showcase.",
       hint_one: "Upload a file for the featured artwork showcase.",
       hint_workshop: "Upload up to 5 files for the Workshop showcase.",
@@ -61,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
       method_new: "Новый способ загрузки",
       method_old: "Старый способ · через страницу Steam",
       method_new_help: "Мастерская и скриншоты загружаются через наш загрузчик в Steam Chat.",
-      method_old_help: "Всё загружается на странице Steam. Сейчас Steam не принимает так мастерскую и скриншоты.",
+      method_old_help: "Steam больше не принимает работы мастерской и скриншоты через эту форму.",
       chat_hint: "Файлы выберешь в загрузчике — он откроется в новой вкладке.",
       chat_button: "Открыть загрузчик",
       partner_label: "От создателей",
@@ -75,6 +83,8 @@ document.addEventListener("DOMContentLoaded", () => {
       workshop: "Витрина моей мастерской",
       screenshots: "Витрина скриншотов",
       guide: "Любимое руководство",
+      longguide: "Длинное руководство",
+      hint_longguide: "В Steam Chat выбери одно изображение и подтверди загрузку. Руководство будет видно всем.",
       hint_two: "Загрузите 2 файла: для левой и правой части витрины.",
       hint_one: "Загрузите файл для витрины избранных иллюстраций.",
       hint_workshop: "Загрузите до 5 файлов для витрины мастерской.",
@@ -100,7 +110,7 @@ document.addEventListener("DOMContentLoaded", () => {
       method_new: "Neue Upload-Methode",
       method_old: "Alte Methode · über die Steam-Seite",
       method_new_help: "Workshop und Screenshots laufen über unseren Uploader im Steam-Chat.",
-      method_old_help: "Alles läuft über die Steam-Seite. Workshop und Screenshots nimmt Steam so derzeit nicht an.",
+      method_old_help: "Steam nimmt Workshop-Beiträge und Screenshots über dieses Formular nicht mehr an.",
       chat_hint: "Die Dateien wählst du im Uploader – er öffnet sich in einem neuen Tab.",
       chat_button: "Uploader öffnen",
       partner_label: "Entwickelt von",
@@ -114,6 +124,8 @@ document.addEventListener("DOMContentLoaded", () => {
       workshop: "Mein Workshop",
       screenshots: "Screenshots",
       guide: "Lieblingsguide",
+      longguide: "Langer Guide",
+      hint_longguide: "Wähle ein Bild im Steam-Chat. Sobald du dort den Upload bestätigst, wird der Guide öffentlich.",
       hint_two: "Lade 2 Dateien für die linke und rechte Artwork-Seite hoch.",
       hint_one: "Lade eine Datei für den ausgewählten Artwork-Schaukasten hoch.",
       hint_workshop: "Lade bis zu 5 Dateien für den Workshop-Schaukasten hoch.",
@@ -139,7 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
       method_new: "Yeni yükleme yöntemi",
       method_old: "Eski yöntem · Steam sayfası üzerinden",
       method_new_help: "Atölye ve ekran görüntüleri Steam Sohbet’teki yükleyicimizden geçer.",
-      method_old_help: "Her şey Steam sayfasından yüklenir. Steam şu anda atölye ve ekran görüntülerini böyle kabul etmiyor.",
+      method_old_help: "Steam artık bu form üzerinden Atölye ögelerini ve ekran görüntülerini kabul etmiyor.",
       chat_hint: "Dosyaları yükleyicide seçeceksin — yeni sekmede açılır.",
       chat_button: "Yükleyiciyi aç",
       partner_label: "Geliştiren",
@@ -153,6 +165,8 @@ document.addEventListener("DOMContentLoaded", () => {
       workshop: "Atölye Vitrinim",
       screenshots: "Ekran Görüntüsü Vitrini",
       guide: "Favori Rehber",
+      longguide: "Uzun Rehber",
+      hint_longguide: "Steam Sohbet’te bir görsel seç. Yüklemeyi orada onayladığında rehber herkese açık olacak.",
       hint_two: "Sol ve sağ çizim vitrini için 2 dosya yükle.",
       hint_one: "Öne çıkan çizim vitrini için bir dosya yükle.",
       hint_workshop: "Atölye vitrini için en fazla 5 dosya yükle.",
@@ -176,9 +190,9 @@ document.addEventListener("DOMContentLoaded", () => {
       upload_button: "Subir",
       auto_upload_label: "Subida automática",
       method_new: "Nuevo método de subida",
-      method_old: "Método antiguo · desde la página de Steam",
+      method_old: "Método anterior · vía Steam",
       method_new_help: "El Workshop y las capturas se suben con nuestro cargador en el chat de Steam.",
-      method_old_help: "Todo se sube desde la página de Steam. Ahora Steam no acepta así el Workshop ni las capturas.",
+      method_old_help: "Steam ya no acepta artículos de Workshop ni capturas a través de este formulario.",
       chat_hint: "Elegirás los archivos en el cargador: se abre en una pestaña nueva.",
       chat_button: "Abrir el cargador",
       partner_label: "Creado por",
@@ -192,6 +206,8 @@ document.addEventListener("DOMContentLoaded", () => {
       workshop: "Mi expositor de Workshop",
       screenshots: "Expositor de capturas",
       guide: "Guía favorita",
+      longguide: "Guía larga",
+      hint_longguide: "Elige una imagen en el chat de Steam. La guía será pública cuando confirmes la subida allí.",
       hint_two: "Sube 2 archivos: la parte izquierda y la derecha.",
       hint_one: "Sube un archivo para el expositor de material gráfico destacado.",
       hint_workshop: "Sube hasta 5 archivos para el expositor de Workshop.",
@@ -217,7 +233,7 @@ document.addEventListener("DOMContentLoaded", () => {
       method_new: "Nouvelle méthode d’envoi",
       method_old: "Ancienne méthode · via la page Steam",
       method_new_help: "Le Workshop et les captures passent par notre outil dans le chat Steam.",
-      method_old_help: "Tout passe par la page Steam. Steam n’accepte plus le Workshop ni les captures de cette façon.",
+      method_old_help: "Steam n’accepte plus les créations du Workshop ni les captures via ce formulaire.",
       chat_hint: "Tu choisiras les fichiers dans l’outil d’envoi — il s’ouvre dans un nouvel onglet.",
       chat_button: "Ouvrir l’outil",
       partner_label: "Créé par",
@@ -231,6 +247,8 @@ document.addEventListener("DOMContentLoaded", () => {
       workshop: "Vitrine de mon Workshop",
       screenshots: "Vitrine des captures d'écran",
       guide: "Guide favori",
+      longguide: "Guide long",
+      hint_longguide: "Choisis une image dans le chat Steam. Le guide sera public dès que tu y confirmeras l’envoi.",
       hint_two: "Envoie 2 fichiers : partie gauche et partie droite.",
       hint_one: "Envoie un fichier pour la vitrine des créations à la une.",
       hint_workshop: "Envoie jusqu’à 5 fichiers pour la vitrine Workshop.",
@@ -256,7 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
       method_new: "Novo método de envio",
       method_old: "Método antigo · pela página da Steam",
       method_new_help: "Oficina e capturas passam pelo nosso uploader no chat da Steam.",
-      method_old_help: "Tudo é enviado pela página da Steam. A Steam não aceita mais Oficina e capturas assim.",
+      method_old_help: "O Steam não aceita mais itens da Oficina nem capturas de tela por este formulário.",
       chat_hint: "Você escolhe os arquivos no uploader — ele abre em uma nova aba.",
       chat_button: "Abrir o uploader",
       partner_label: "Criado por",
@@ -270,6 +288,8 @@ document.addEventListener("DOMContentLoaded", () => {
       workshop: "Minha Oficina",
       screenshots: "Capturas de tela favoritas",
       guide: "Guia favorito",
+      longguide: "Guia longo",
+      hint_longguide: "Escolha uma imagem no chat do Steam. O guia ficará público quando você confirmar o envio no chat.",
       hint_two: "Envie 2 arquivos: lado esquerdo e direito.",
       hint_one: "Envie um arquivo para o destaque de arte única.",
       hint_workshop: "Envie até 5 arquivos para o destaque da Oficina.",
@@ -295,7 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
       method_new: "Nowy sposób przesyłania",
       method_old: "Stary sposób · przez stronę Steam",
       method_new_help: "Warsztat i zrzuty ekranu idą przez nasz uploader na czacie Steam.",
-      method_old_help: "Wszystko idzie przez stronę Steam. Warsztatu i zrzutów Steam już tak nie przyjmuje.",
+      method_old_help: "Steam nie przyjmuje już prac z Warsztatu ani zrzutów ekranu przez ten formularz.",
       chat_hint: "Pliki wybierzesz w uploaderze — otworzy się w nowej karcie.",
       chat_button: "Otwórz uploader",
       partner_label: "Stworzone przez",
@@ -309,6 +329,8 @@ document.addEventListener("DOMContentLoaded", () => {
       workshop: "Gablota mojego Warsztatu",
       screenshots: "Gablota zrzutów ekranu",
       guide: "Ulubiony poradnik",
+      longguide: "Długi poradnik",
+      hint_longguide: "Wybierz jeden obraz na czacie Steam. Poradnik stanie się publiczny, gdy potwierdzisz tam przesłanie.",
       hint_two: "Prześlij 2 pliki: lewą i prawą część gabloty.",
       hint_one: "Prześlij plik do gabloty wyróżnionej pracy graficznej.",
       hint_workshop: "Prześlij do 5 plików do gabloty Warsztatu.",
@@ -378,15 +400,16 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("uploadBtn").addEventListener("click", async () => {
     const t = i18n[currentLang];
 
-    const chatMode = SP_CHAT_MODE[selectedType];
-    if (chatMode && !legacy) { spChatUploader(chatMode); return; }
+    const chatMode = chatModeFor(selectedType);
+    if (chatMode) { spChatUploader(chatMode); return; }
 
     if (uploadLocked) {
       alert(getUploadLockedMessage());
       return;
     }
 
-    const count = typeConfig[selectedType];
+    const queueType = selectedType;
+    const count = typeConfig[queueType];
     const fileDataList = [];
 
     if (invalidFileSlots.size > 0) {
@@ -419,6 +442,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
+    // The user may have switched to a chat uploader while image preparation ran.
+    if (selectedType !== queueType || chatModeFor(queueType)) return;
     if (fileDataList.length === 0) {
       alert(t.no_files);
       return;
@@ -477,6 +502,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("labelWorkshop").textContent = t.workshop;
     document.getElementById("labelScreenshots").textContent = t.screenshots;
     document.getElementById("labelGuide").textContent = t.guide;
+    document.getElementById("labelLongGuide").textContent = t.longguide;
     document.getElementById("uploadBtn").textContent = t.upload_button;
     updateUIByType(selectedType);
     applyUploadLockText();
@@ -485,12 +511,13 @@ document.addEventListener("DOMContentLoaded", () => {
   // In chat mode the button leaves for the uploader instead of starting an upload here.
   function renderUploadButton() {
     const t = {...i18n.en, ...i18n[currentLang]};
-    const chat = SP_CHAT_MODE[selectedType] && !legacy;
+    const chat = chatModeFor(selectedType);
     document.getElementById("uploadBtn").textContent = chat ? t.chat_button : t.upload_button;
   }
 
   function renderMethodRow() {
     const t = {...i18n.en, ...i18n[currentLang]};
+    methodRow.hidden = selectedType === "longguide";
     methodName.textContent = legacy ? t.method_old : t.method_new;
     methodRow.title = legacy ? t.method_old_help : t.method_new_help;
   }
@@ -498,8 +525,11 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateUIByType(type) {
     selectedType = type;
 
-    navButtons.forEach(btn => btn.classList.remove("active"));
-    document.querySelector(`button[data-type="${type}"]`).classList.add("active");
+    navButtons.forEach(btn => {
+      const active = btn.dataset.type === type;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
 
     renderUploadButton();
     renderModeHint();
@@ -512,7 +542,7 @@ document.addEventListener("DOMContentLoaded", () => {
     updateUploadButtonState();
 
     // In chat mode the files are chosen in the uploader, so there is nothing to fill here.
-    const slots = SP_CHAT_MODE[type] && !legacy ? 0 : typeConfig[type];
+    const slots = chatModeFor(type) ? 0 : typeConfig[type];
     for (let i = 1; i <= slots; i++) {
       const label = document.createElement("label");
       label.className = "file-select";
@@ -627,7 +657,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const hasFiles = selectedSlotFiles.size > 0;
 
     // Chat mode has no slots here, so the button stays usable: it only opens the uploader.
-    if (SP_CHAT_MODE[selectedType] && !legacy) {
+    if (chatModeFor(selectedType)) {
       uploadBtn.disabled = false;
       uploadBtn.title = "";
       renderModeHint();
@@ -732,7 +762,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderModeHint() {
     const t = {...i18n.en, ...i18n[currentLang]};
 
-    if (SP_CHAT_MODE[selectedType] && !legacy) {
+    if (selectedType === "longguide") {
+      hint.textContent = t.hint_longguide;
+    } else if (chatModeFor(selectedType)) {
       hint.textContent = t.chat_hint;
     } else if (selectedType === "guide") {
       hint.innerHTML = `
