@@ -110,10 +110,23 @@ async function run() {
     const transfers=()=>worker.evaluate(()=>globalThis.countOfflineTransfers());
     const storage=async data=>worker.evaluate(async data=>{await chrome.storage.local.clear();await chrome.storage.local.set(data);},data);
     const popup=await ctx.newPage();
+    await popup.setViewportSize({width:420,height:600});
     await storage({lang:'ru',legacyShowcaseUpload:true,selectedType:'guide'});
     await popup.goto(new URL('/popup.html',worker.url()).href);
     await popup.locator('#gifInput1').waitFor({state:'attached'});
     await popup.locator('#btnLongGuide').click();
+    await popup.evaluate(()=>document.fonts.ready.then(()=>true));
+    const rows=await popup.locator('.nav-buttons button').evaluateAll(buttons=>buttons.map(button=>{
+      const {top,bottom,width,height}=button.getBoundingClientRect();
+      const label=document.createRange();
+      label.selectNodeContents(button.querySelector('span'));
+      return {top,bottom,width,height,lines:label.getClientRects().length};
+    }));
+    assert.equal(rows.length,6);
+    for (const [i,row] of rows.entries()) {
+      assert.deepEqual([row.width,row.height,row.lines],[376,44,1]);
+      if (i) assert.equal(row.top-rows[i-1].bottom,9);
+    }
     assert.doesNotMatch(await popup.locator('#btnLongGuide').innerText(),/beta|бета/i);
     assert.equal(await popup.locator('#fileInputsContainer input').count(),0);
     assert.equal(await popup.locator('#methodRow').isVisible(),false);

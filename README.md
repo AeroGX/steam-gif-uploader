@@ -1,6 +1,6 @@
 # Steam GIF Uploader
 
-This repository contains the source for [Steam GIF Uploader](https://chromewebstore.google.com/detail/jeoaabmjgoolmbhimhimihpkcmdhhlaj) **5.3.6**. To test it, load the unpacked `extension/` folder in a separate browser profile. The unpacked and store versions keep separate upload histories.
+This repository contains the source for [Steam GIF Uploader](https://chromewebstore.google.com/detail/jeoaabmjgoolmbhimhimihpkcmdhhlaj) **5.3.7**. To test it, load the unpacked `extension/` folder in a separate browser profile. The unpacked and store versions keep separate upload histories.
 
 [How the extension works on SteamProfile](https://steamprofile.io/extension-security?lang=en)
 
