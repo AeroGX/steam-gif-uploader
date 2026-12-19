@@ -20,7 +20,9 @@ assert.ok(new URL(cover).pathname.toUpperCase().endsWith('/'+digest+'/'));
 function simulatedSteam() {
   const account = '76561190000000001';
   const id = '4012345678';
-  const q = window.qa = {account, updates:0, uploads:0, publishes:0, reads:0, test:'normal'};
+  const guide = new URL(location.href).searchParams.get('steamprofile_guide') === 'long';
+  const q = window.qa = {account, updates:0, uploads:0, publishes:0, reads:0, test:'normal',
+    publishId:id, readIds:[], missingIds:[], missingOnce:false};
   window.g_FriendsUIApp = {m_CMInterface:{BIsConnected:()=>true,m_bLoggedOn:true,m_steamid:{ConvertTo64BitString:()=>q.account}}};
   window.SteamProfileConnectVideo = () => ({
     dispose(){},decode:value=>value, cancelPreview:async()=>{},
@@ -33,7 +35,7 @@ function simulatedSteam() {
       q.publishes++; q.msg=type; q.fields=fields;
       if (q.test==='timeout') throw Object.assign(new Error('timeout'),{code:'CM_TIMEOUT'});
       if (q.test==='rejected') return {message:7312,fields:{1:[15n]}};
-      return {message:7312,fields:{1:[1n],2:[id]}};
+      return {message:7312,fields:{1:[1n],2:[q.publishId]}};
     },
     call:async(method,fields)=>{
       if (method==='Cloud.CommitHTTPUpload#1') {
@@ -43,7 +45,19 @@ function simulatedSteam() {
       }
       if (method==='PublishedFile.GetDetails#1') {
         q.reads++;
-        const record = {1:[1n],2:[BigInt(id)],3:[BigInt(account)],4:[767n],5:[753n],8:[0n],9:[0n],21:[0n],34:[9n]};
+        const requestedId=fields[0][2];
+        q.readIds.push(requestedId);
+        if (q.test==='readTimeout') throw Object.assign(new Error('timeout'),{code:'CM_TIMEOUT'});
+        if (q.missingIds.includes(requestedId) || q.missingOnce) {
+          q.missingOnce=false;
+          return {result:1,fields:{1:[{1:[9n]}]}};
+        }
+        const record = {1:[1n],2:[BigInt(requestedId)],3:[BigInt(account)]};
+        if (!guide) {
+          record[8]=[BigInt(q.size)]; record[9]=[BigInt(q.size)];
+          return {result:1,fields:{1:[record]}};
+        }
+        Object.assign(record,{4:[767n],5:[753n],8:[0n],9:[0n],21:[0n],34:[9n]});
         const hash = q.test==='wrongCover' ? 'f'.repeat(40) : q.sha?.toUpperCase();
         if (q.test==='wrongCover') record[9]=[BigInt(q.size)];
         if (q.test!=='fallback') record[11]=[new TextEncoder().encode('https://images.steamusercontent.com/ugc/12345/'+hash+'/?imw=128')];
@@ -52,7 +66,10 @@ function simulatedSteam() {
         if (q.test==='unlisted') delete record[21];
         return {result:1,fields:{1:[record]}};
       }
-      if (method==='PublishedFile.Update#1') q.updates++;
+      if (method==='PublishedFile.Update#1') {
+        q.updates++;
+        return {result:1,fields:{}};
+      }
       throw Error('unexpected method '+method);
     }
   });
@@ -127,7 +144,7 @@ async function run() {
       assert.deepEqual([row.width,row.height,row.lines],[376,44,1]);
       if (i) assert.equal(row.top-rows[i-1].bottom,9);
     }
-    assert.doesNotMatch(await popup.locator('#btnLongGuide').innerText(),/beta|бета/i);
+    assert.doesNotMatch(await popup.locator('#btnLongGuide').innerText(),/beta|Р±РµС‚Р°/i);
     assert.equal(await popup.locator('#fileInputsContainer input').count(),0);
     assert.equal(await popup.locator('#methodRow').isVisible(),false);
     if (output) await popup.locator('body').screenshot({path:path.join(output,'popup.png')});
@@ -146,7 +163,7 @@ async function run() {
       const warning=await page.locator('[data-i18n="notice"]').innerText();
       const hint=await page.locator('[data-i18n="needCs2"]').innerText();
       assert.ok(warning && hint,lang);
-      assert.doesNotMatch(warning+' '+hint,/beta|бета|эксперимент|exper[ií]ment|expériment|deneysel|eksperyment/i);
+      assert.doesNotMatch(warning+' '+hint,/beta|Р±РµС‚Р°|СЌРєСЃРїРµСЂРёРјРµРЅС‚|exper[iГ­]ment|expГ©riment|deneysel|eksperyment/i);
       warnings.add(warning);
     }
     assert.equal(warnings.size,languages.length);
@@ -228,6 +245,73 @@ async function run() {
         await page.locator('#files').waitFor({state:'attached'});
         assert.equal(await page.locator('#fileCount').textContent(),'0 / '+count);
       } else assert.equal(await page.locator('#sp-video-uploader').count(),0);
+    }
+    for (const query of ['steamprofile_video=workshop','steamprofile_video=screenshot',
+                        'steamprofile_guide=long','steamprofile_video=1']) {
+      await storage({});
+      await page.goto(chat+query);
+      await page.evaluate(simulatedSteam);
+      await select();
+      await click(true);
+      const oldId='4012345678', replacementId='4012345679';
+      const initialTransfers=await transfers();
+      const updateSteam=values=>page.evaluate(values=>{
+        Object.assign(window.qa,{readIds:[]},values);
+      },values);
+      const journalEntry=()=>worker.evaluate(async()=>{
+        const records=await chrome.storage.local.get(null);
+        return Object.entries(records).find(([key])=>key.startsWith('spVideo:'));
+      });
+      const [journalKey,originalRecord]=await journalEntry();
+      assert.equal(originalRecord.id,oldId);
+
+      await updateSteam({missingIds:[oldId]});
+      await click(false,'VERIFY_NOT_FOUND');
+      assert.deepEqual((await q()).readIds,[oldId]);
+      assert.deepEqual(await journalEntry(),[journalKey,originalRecord]);
+
+      await worker.evaluate(async ({journalKey,originalRecord})=>{
+        await chrome.storage.local.set({[journalKey]:{...originalRecord,at:Date.now()-120000}});
+      },{journalKey,originalRecord});
+
+      await updateSteam({missingIds:[],missingOnce:true});
+      await click(true);
+      assert.deepEqual((await q()).readIds,[oldId,oldId]);
+      assert.equal((await q()).publishes,1);
+
+      await updateSteam({test:'readTimeout'});
+      await click(false,'CM_TIMEOUT');
+      assert.deepEqual((await q()).readIds,[oldId]);
+      assert.equal((await journalEntry())[1].id,oldId);
+      assert.equal(await transfers(),initialTransfers);
+
+      await updateSteam({test:'normal',missingIds:[oldId],publishId:replacementId});
+      await click(true);
+      assert.deepEqual((await q()).readIds,[oldId,oldId,replacementId]);
+      assert.equal((await q()).publishes,2);
+      assert.equal(await transfers(),initialTransfers+1);
+      assert.equal((await journalEntry())[1].id,replacementId);
+
+      await updateSteam({});
+      await click(true);
+      assert.deepEqual((await q()).readIds,[replacementId]);
+      assert.equal((await q()).publishes,2);
+      assert.equal(await transfers(),initialTransfers+1);
+      assert.equal((await q()).updates,query==='steamprofile_video=screenshot' ? 2 : 0);
+
+      await storage({});
+      await updateSteam({test:'timeout'});
+      await click(false,'CM_TIMEOUT');
+      const uncertain=await journalEntry();
+      assert.equal(uncertain[1].state,'publishing');
+      assert.equal(uncertain[1].id,undefined);
+      const beforeRetry=await q();
+      await updateSteam({test:'normal'});
+      await click(false);
+      assert.deepEqual(await journalEntry(),uncertain);
+      assert.equal((await q()).publishes,beforeRetry.publishes);
+      assert.equal((await q()).uploads,beforeRetry.uploads);
+      console.log('PASS deleted-item recovery, recent item, temporary miss, timeout and duplicate guard: '+query);
     }
     assert.deepEqual(errors,[]);
     console.log('PASS previous modes, ambiguous and unknown routes, no browser errors');

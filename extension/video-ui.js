@@ -929,12 +929,12 @@
     const journal = {account:expected,sha:key};
     const previous = (await rpc('journalGet',journal)).record;
     if (previous?.id) {
-      // Guide, workshop and screenshot entries are rechecked by ID. Video can replace
-      // old completed entries with two explicit FileNotFound replies.
+      // Replace an old completed journal entry only after Steam reports the same
+      // publication missing twice. Leave uncertain and recent attempts in place.
       for (let check = 0; check < 2; check++) {
         try { await verifyPublication(cm,item,expected,bytes.length,previous.id,'lnExisting'); return; }
         catch (error) {
-          if (MODE !== 'video' || error.code !== 'VERIFY_NOT_FOUND' || previous.state !== 'done' ||
+          if (error.code !== 'VERIFY_NOT_FOUND' || previous.state !== 'done' ||
               !Number.isFinite(previous.at) || Date.now() - previous.at < 60000) throw error;
         }
       }
@@ -1039,7 +1039,7 @@
       const result = /код (?:Steam )?(\d+)\b/.exec(error.message || '') || /Steam вернул код (\d+)\b/.exec(error.message || '');
       const code = knownCodes.includes(error.code) ? error.code : http ? 'CLOUD_HTTP_' + http[1] : result ? 'STEAM_' + result[1] : /Steam Cloud/.test(error.message || '') ? 'CLOUD_TRANSFER_FAILED' : 'UPLOAD_FAILED';
       const phase = ['CHECK','PREPARE','TRANSFER','COMMIT','PUBLISH','VERIFY','DONE'][currentItem?.meter.value ?? 0] || 'CHECK';
-      $('status').textContent = `5.3.7 · ${MODE} · ${Math.max(0,selected.indexOf(currentItem) + 1)}/${selected.length} · ${phase} · ${code} · ${Date.now() - startedAt}ms · parse:${Number(cm?.parseErrors) || 0}`;
+      $('status').textContent = `5.3.8 · ${MODE} · ${Math.max(0,selected.indexOf(currentItem) + 1)}/${selected.length} · ${phase} · ${code} · ${Date.now() - startedAt}ms · parse:${Number(cm?.parseErrors) || 0}`;
       const storageHost = spVideoCloudSafeHost(error.storageHost || currentItem?.storageHost);
       const storageReason = ['URL','DESTINATION','HEADERS','SIGNATURE','HTTPS'].includes(error.storageReason) ? error.storageReason : '';
       if (storageHost) $('status').textContent += ' · ' + storageHost;
